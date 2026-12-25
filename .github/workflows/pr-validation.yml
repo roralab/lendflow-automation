@@ -90,19 +90,31 @@ jobs:
           LOAN_OPS_WEB_URL: ${{ secrets.LOAN_OPS_WEB_URL }}
           SPECS: ${{ needs.detect.outputs.specs }}
         run: |
+          # GitHub hides the secrets in the log, but not a host name on its own, as in a DNS error.
+          for url in "$CUSTOMER_WEB_URL" "$BANKER_WEB_URL" "$LOAN_OPS_WEB_URL"; do
+            host=${url#*://}
+            echo "::add-mask::${host%%/*}"
+          done
           mapfile -t specs <<<"$SPECS"
           pnpm exec playwright test "${specs[@]}"
 
-      - name: Keep the report
+      # Anyone can download an artifact of a public repository, and the Playwright report and traces
+      # hold the addresses of the deployed apps. So only the numbers and the spec names leave here.
+      - name: Keep the numbers for the report
         if: ${{ !cancelled() }}
+        run: |
+          if [ -f test-results/results.json ]; then
+            jq '{stats, errors: [.errors[] | {}], suites: [.suites[] | {file}]}' \
+              test-results/results.json > summary.json
+          fi
+
+      - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
-          name: playwright-report
-          path: |
-            playwright-report/
-            test-results/
+          name: summary
+          path: summary.json
           if-no-files-found: ignore
-          retention-days: 7
+          retention-days: 1
 
   report:
     name: Report
@@ -117,8 +129,7 @@ jobs:
       - uses: actions/download-artifact@v8
         continue-on-error: true
         with:
-          name: playwright-report
-          path: report
+          name: summary
 
       - name: Summarise the run and send it to Slack
         env:
@@ -126,4 +137,4 @@ jobs:
           PR_URL: ${{ github.event.pull_request.html_url }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
-        run: node scripts/report.mjs report/test-results/results.json
+        run: node scripts/report.mjs summary.json

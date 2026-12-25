@@ -1,7 +1,7 @@
 name: UI tests from source
 description: >
-  Builds the backend and the web apps from two checkouts, runs the UI tests against them and
-  reports to Slack. Used by the workflows of lending-be and lending-fe, which check this repository
+  Builds the backend and the web apps from two checkouts, runs the smoke suite and, when it passes,
+  the regression suite against them, and reports each to Slack. Used by the workflows of lending-be and lending-fe, which check this repository
   out into the folder "automation".
 
 inputs:
@@ -11,11 +11,8 @@ inputs:
   frontend:
     description: Path of the lending-fe checkout
     required: true
-  suite:
-    description: The tag of the tests to run, SMOKE or REGRESSION
-    required: true
   title:
-    description: First line of the report
+    description: What was tested, for the first line of the report
     required: true
   slack-webhook-url:
     description: Slack incoming webhook. Without it the report is only on the workflow page
@@ -67,17 +64,14 @@ runs:
         BACKEND: ${{ inputs.backend }}
         FRONTEND: ${{ inputs.frontend }}
         APPS: ${{ steps.apps.outputs.apps }}
-        SUITE: ${{ inputs.suite }}
-      run: automation/scripts/test-from-source.sh "$BACKEND" "$FRONTEND" "$APPS" --grep "@$SUITE"
+      run: automation/scripts/test-from-source.sh "$BACKEND" "$FRONTEND" "$APPS" "SMOKE REGRESSION"
 
     - if: ${{ !cancelled() && steps.apps.outputs.apps != '' }}
       name: Keep the report
       uses: actions/upload-artifact@v7
       with:
-        name: playwright-report-${{ inputs.suite }}
-        path: |
-          automation/playwright-report/
-          automation/test-results/
+        name: playwright-reports
+        path: automation/reports/
         if-no-files-found: ignore
         retention-days: 7
 
@@ -85,8 +79,17 @@ runs:
       name: Summarise the run and send it to Slack
       shell: bash
       env:
-        REPORT_TITLE: ${{ inputs.title }}
+        TITLE: ${{ inputs.title }}
         PR_URL: ${{ github.event.pull_request.html_url }}
         RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         SLACK_WEBHOOK_URL: ${{ inputs.slack-webhook-url }}
-      run: node automation/scripts/report.mjs automation/test-results/results.json
+      run: |
+        smoke=automation/reports/SMOKE/test-results/results.json
+        regression=automation/reports/REGRESSION/test-results/results.json
+        if [ ! -f "$regression" ]; then
+          export REPORT_NOTE='Regression did not run.'
+        fi
+        REPORT_TITLE="Smoke tests, $TITLE" node automation/scripts/report.mjs "$smoke"
+        if [ -f "$regression" ]; then
+          REPORT_TITLE="Regression tests, $TITLE" node automation/scripts/report.mjs "$regression"
+        fi

@@ -3,8 +3,11 @@
 # Builds the backend and the web apps from source, starts them on this machine with an empty
 # database, runs the tests against them, and removes everything again. Nothing deployed is touched.
 #
-#   scripts/test-from-source.sh <backend dir> <frontend dir> "<apps>" [playwright arguments]
-#   scripts/test-from-source.sh ../lendflow-api ../lendflow-web "customer-web" --grep @SMOKE
+#   scripts/test-from-source.sh <backend dir> <frontend dir> "<apps>" ["<suites>"]
+#   scripts/test-from-source.sh ../lendflow-api ../lendflow-web "customer-web" "SMOKE"
+#
+# A suite is the tag in the test titles. The suites run in the order given, by default smoke and then
+# regression, and the first one that fails stops the rest. Each leaves its report in reports/<suite>.
 #
 # Needs Docker, Node 22 and pnpm. The frontend build writes to apps/<app>/dist in its directory.
 set -euo pipefail
@@ -12,12 +15,13 @@ set -euo pipefail
 backend=$(cd "$1" && pwd)
 frontend=$(cd "$2" && pwd)
 read -ra apps <<<"$3"
-shift 3
+read -ra suites <<<"${4:-SMOKE REGRESSION}"
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 name="ui-tests-$$"
 logs=$(mktemp -d)
 workers=()
+rm -rf reports
 
 cleanup() {
   local status=$?
@@ -34,10 +38,11 @@ trap cleanup EXIT
 
 wait_for() { # what url log
   for _ in $(seq 1 60); do
-    if curl -sf -o /dev/null "$2"; then return; fi
+    if curl -sf -m 5 -o /dev/null "$2"; then return; fi
     sleep 1
   done
-  echo "$1 did not start." >&2
+  echo "$1 does not answer on $2:" >&2
+  curl -sS -m 5 -o /dev/null -w "HTTP %{http_code}\n" "$2" >&2 || true
   if [ -n "${3:-}" ]; then cat "$3" >&2; fi
   exit 1
 }
@@ -63,7 +68,14 @@ api=(
 )
 docker run --rm "${api[@]}" "$name" alembic upgrade head
 docker run -d --name "$name-api" "${api[@]}" -p 127.0.0.1::8000 "$name" >/dev/null
-origin="http://$(docker port "$name-api" 8000/tcp | head -1)"
+# Docker can need a moment before it knows which port it picked.
+address=""
+for _ in $(seq 1 20); do
+  address=$(docker port "$name-api" 8000/tcp 2>/dev/null | head -1) || true
+  if [ -n "$address" ]; then break; fi
+  sleep 0.5
+done
+origin="http://$address"
 wait_for "The backend" "$origin/ready"
 
 # The Playwright configuration wants an address for every app, also for one that is not under test.
@@ -94,5 +106,11 @@ for app in "${apps[@]}"; do
   port=$((port + 1))
 done
 
-echo "--- tests"
-ENV=dev pnpm exec playwright test "${projects[@]}" "$@"
+for suite in "${suites[@]}"; do
+  echo "--- $suite"
+  status=0
+  ENV=dev pnpm exec playwright test "${projects[@]}" --grep "@$suite" || status=$?
+  mkdir -p "reports/$suite"
+  cp -R playwright-report test-results "reports/$suite/"
+  if [ "$status" -ne 0 ]; then exit "$status"; fi
+done
