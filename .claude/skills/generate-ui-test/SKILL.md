@@ -165,7 +165,8 @@ Rules:
 
 - Import `test` and `expect` from `@/fixtures/ui.fixtures`, never from `@playwright/test`.
 - The title starts with the tag `@TC-<nn>` and exactly one suite tag, followed by the test case title in
-  plain English. CI runs both suites after every merge to `main` of the backend and the front end:
+  plain English. After every merge to `main` of the backend and the front end, CI runs the
+  smoke suite, and the regression suite only if smoke passes:
   - `@SMOKE`: the main path of a feature. If it fails, the feature is unusable.
   - `@REGRESSION`: every other case.
 - Use one `test.step` per manual step, named after that step. Its expected result is asserted inside the same step.

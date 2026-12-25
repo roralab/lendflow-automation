@@ -1,5 +1,5 @@
 // Summarises a Playwright JSON report: always as Markdown on the workflow page, and in Slack when
-// SLACK_WEBHOOK_URL is set.
+// SLACK_WEBHOOK_URL is set. REPORT_NOTE adds a line of its own.
 //
 // Usage: node scripts/report.mjs <results.json>
 import { appendFileSync, existsSync, readFileSync } from 'node:fs';
@@ -26,7 +26,8 @@ function summarise(file) {
 
 function render(summary) {
   const title = env.REPORT_TITLE || 'UI tests';
-  if (!summary) return { title: `❌ ${title}: the tests did not run`, lines: [], specs: [] };
+  const note = env.REPORT_NOTE ? [env.REPORT_NOTE] : [];
+  if (!summary) return { title: `❌ ${title}: the tests did not run`, lines: note, specs: [] };
 
   const { total, passed, failed, skipped, flaky, errors, specs } = summary;
   const green = failed === 0 && errors === 0 && total > 0;
@@ -35,6 +36,7 @@ function render(summary) {
     `Flaky: ${flaky === 0 ? 'no' : `yes, ${flaky} passed only on a retry`}`,
   ];
   if (errors > 0) lines.push(`Errors outside a test: ${errors}`);
+  lines.push(...note);
   return { title: `${green ? '✅' : '❌'} ${title}: ${green ? 'passed' : 'failed'}`, lines, specs };
 }
 
