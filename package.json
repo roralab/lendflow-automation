@@ -1,0 +1,31 @@
+{
+  "name": "lendflow-automation",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test:dev": "cross-env ENV=dev playwright test",
+    "test:prod": "cross-env ENV=prod playwright test",
+    "test:tags": "playwright test --grep"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "devEngines": {
+    "packageManager": {
+      "name": "pnpm",
+      "version": "12.23.0",
+      "onFail": "download"
+    }
+  },
+  "packageManager": "pnpm@12.23.0",
+  "type": "module",
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.65.1",
+    "@types/node": "^26.6.11",
+    "cross-env": "^10.1.0",
+    "dotenv": "^18.0.10",
+    "tsconfig-paths": "^4.2.0"
+  }
+}

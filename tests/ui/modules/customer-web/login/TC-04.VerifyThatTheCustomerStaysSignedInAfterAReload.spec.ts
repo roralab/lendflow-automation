@@ -1,0 +1,33 @@
+import { test, expect } from '@/fixtures/ui.fixtures';
+import { createCustomer, deleteCustomer, type CustomerAccount } from '@/helpers/customer-account';
+
+let customer: CustomerAccount;
+
+test.beforeEach('Setup: register a customer, open the sign-in page', async ({ request, ui }) => {
+  customer = await createCustomer(request);
+  await ui.CustomerWeb.Login.open();
+  await expect(ui.CustomerWeb.Login.phoneInput).toBeVisible();
+});
+
+test.afterEach('Teardown: delete the customer', async ({ request }) => {
+  await deleteCustomer(request, customer);
+});
+
+test('@TC-04 Verify that the customer stays signed in after a reload', async ({ page, ui }) => {
+  const { Login, Requests } = ui.CustomerWeb;
+
+  await test.step('Sign in', async () => {
+    await Login.login(customer.phone, customer.password);
+    await expect(page).toHaveURL(/\/app\/requests$/);
+    await expect(Requests.signedInCustomer).toHaveAttribute('title', customer.phone);
+  });
+
+  await test.step('Reload the page', async () => {
+    await Requests.reloadPage();
+  });
+
+  await test.step('The customer is still signed in', async () => {
+    await expect(page).toHaveURL(/\/app\/requests$/);
+    await expect(Requests.signedInCustomer).toHaveAttribute('title', customer.phone);
+  });
+});
