@@ -13,7 +13,7 @@ test.afterEach('Teardown: delete the customer', async ({ request }) => {
   await deleteCustomer(request, customer);
 });
 
-test('@TC-17 Verify that Enter in the password field submits the form', async ({ page, ui }) => {
+test('@TC-17 @REGRESSION Verify that Enter in the password field submits the form', async ({ page, ui }) => {
   const { Login, Requests } = ui.CustomerWeb;
 
   await test.step('Fill in the form and press Enter', async () => {

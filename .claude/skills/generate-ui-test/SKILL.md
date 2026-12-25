@@ -144,7 +144,7 @@ import { loadJsonData } from '@/helpers/data';
 type TestData = typeof import('@/shared-data-dev/customer-web/tc-02.json');
 const data = loadJsonData<TestData>('@/customer-web/tc-02.json');
 
-test('@TC-02 Verify that sign-in is rejected for an unknown phone number', async ({ ui }) => {
+test('@TC-02 @REGRESSION Verify that sign-in is rejected for an unknown phone number', async ({ ui }) => {
   const { SignIn } = ui.CustomerWeb;
 
   await test.step('Open the sign-in page', async () => {
@@ -164,7 +164,10 @@ test('@TC-02 Verify that sign-in is rejected for an unknown phone number', async
 Rules:
 
 - Import `test` and `expect` from `@/fixtures/ui.fixtures`, never from `@playwright/test`.
-- The title starts with the tag `@TC-<nn>`, followed by the test case title in plain English.
+- The title starts with the tag `@TC-<nn>` and exactly one suite tag, followed by the test case title in
+  plain English. CI runs both suites after every merge to `main` of the backend and the front end:
+  - `@SMOKE`: the main path of a feature. If it fails, the feature is unusable.
+  - `@REGRESSION`: every other case.
 - Use one `test.step` per manual step, named after that step. Its expected result is asserted inside the same step.
 - Every test ends with at least one `expect`. Use web-first assertions (`toBeVisible`, `toHaveURL`, `toHaveText`).
 - Preconditions go in `test.beforeEach('Setup: …')`, clean-up in `test.afterEach('Teardown: …')`,
@@ -193,7 +196,7 @@ Rules:
 Run from the project root:
 
 ```bash
-pnpm dlx --package typescript tsc --noEmit -p tsconfig.json
+pnpm lint && pnpm typecheck
 ```
 
 ```bash
@@ -216,5 +219,5 @@ List the files you created or changed, the selectors you could not find, and the
 - [ ] Existing page objects are reused; new ones are registered in `<app>/index.ts`
 - [ ] Page objects contain no `expect`, no test data and no waits
 - [ ] Dev and prod data files exist with the same keys (when the case has data)
-- [ ] The spec imports from `@/fixtures/ui.fixtures`, is tagged `@TC-<nn>` and has one `test.step` per manual step
+- [ ] The spec imports from `@/fixtures/ui.fixtures`, is tagged `@TC-<nn>` and `@SMOKE` or `@REGRESSION`, and has one `test.step` per manual step
 - [ ] Type check and `--list` pass; the run result is reported as it is

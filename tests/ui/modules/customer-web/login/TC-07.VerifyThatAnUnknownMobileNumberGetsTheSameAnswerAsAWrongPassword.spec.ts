@@ -9,7 +9,7 @@ test.beforeEach('Setup: open the sign-in page', async ({ ui }) => {
   await expect(ui.CustomerWeb.Login.phoneInput).toBeVisible();
 });
 
-test('@TC-07 Verify that an unknown mobile number gets the same answer as a wrong password', async ({ page, ui }) => {
+test('@TC-07 @REGRESSION Verify that an unknown mobile number gets the same answer as a wrong password', async ({ page, ui }) => {
   const { Login } = ui.CustomerWeb;
 
   await test.step('Sign in with a mobile number that is not registered', async () => {

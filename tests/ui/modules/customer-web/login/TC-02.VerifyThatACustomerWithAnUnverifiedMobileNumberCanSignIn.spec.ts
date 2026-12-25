@@ -13,7 +13,7 @@ test.afterEach('Teardown: delete the customer', async ({ request }) => {
   await deleteCustomer(request, customer);
 });
 
-test('@TC-02 Verify that a customer with an unverified mobile number can sign in', async ({ page, ui }) => {
+test('@TC-02 @REGRESSION Verify that a customer with an unverified mobile number can sign in', async ({ page, ui }) => {
   const { Login, Requests } = ui.CustomerWeb;
 
   await test.step('Sign in with an account whose mobile number is not verified', async () => {

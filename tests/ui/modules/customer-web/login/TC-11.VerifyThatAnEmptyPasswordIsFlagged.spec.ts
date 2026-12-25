@@ -10,7 +10,7 @@ test.beforeEach('Setup: open the sign-in page', async ({ ui }) => {
   await expect(ui.CustomerWeb.Login.phoneInput).toBeVisible();
 });
 
-test('@TC-11 Verify that an empty password is flagged', async ({ page, ui }) => {
+test('@TC-11 @REGRESSION Verify that an empty password is flagged', async ({ page, ui }) => {
   const { Login } = ui.CustomerWeb;
   const signInRequests = recordRequests(page, SIGN_IN_API);
 

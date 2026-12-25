@@ -13,7 +13,7 @@ test.afterEach('Teardown: delete the customer', async ({ request }) => {
   await deleteCustomer(request, customer);
 });
 
-test('@TC-05 Verify that a signed-in customer skips the sign-in page', async ({ page, ui }) => {
+test('@TC-05 @REGRESSION Verify that a signed-in customer skips the sign-in page', async ({ page, ui }) => {
   const { Login, Requests } = ui.CustomerWeb;
 
   await test.step('Sign in', async () => {

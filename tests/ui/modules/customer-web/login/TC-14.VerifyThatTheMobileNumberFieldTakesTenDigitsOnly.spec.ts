@@ -9,7 +9,7 @@ test.beforeEach('Setup: open the sign-in page', async ({ ui }) => {
   await expect(ui.CustomerWeb.Login.phoneInput).toBeVisible();
 });
 
-test('@TC-14 Verify that the mobile number field takes ten digits only', async ({ ui }) => {
+test('@TC-14 @REGRESSION Verify that the mobile number field takes ten digits only', async ({ ui }) => {
   const { Login } = ui.CustomerWeb;
 
   for (const { typed, shown } of data.entries) {
