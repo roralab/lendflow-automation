@@ -12,7 +12,8 @@ if (!['dev', 'prod'].includes(env)) {
 const envFile = path.resolve(`.env.${env}`);
 const envResult = dotenv.config({ path: envFile });
 
-if (envResult.error) {
+// CI has no file: it passes the same variables from the repository secrets.
+if (envResult.error && !process.env.CI) {
   throw new Error(`Unable to load environment file: ${envFile}`);
 }
 
@@ -43,6 +44,7 @@ export default defineConfig({
     ['list'],
     ['html', { outputFolder: 'playwright-report', open: 'never' }],
     ['junit', { outputFile: 'test-results/junit.xml' }],
+    ['json', { outputFile: 'test-results/results.json' }],
   ],
 
   use: {

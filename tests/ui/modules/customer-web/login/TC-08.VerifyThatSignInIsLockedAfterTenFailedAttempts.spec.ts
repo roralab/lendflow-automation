@@ -25,7 +25,7 @@ test.afterEach('Teardown: delete the customer', async ({ request }) => {
   await deleteCustomer(request, customer);
 });
 
-test('@TC-08 Verify that sign-in is locked after ten failed attempts', async ({ page, ui }) => {
+test('@TC-08 @REGRESSION Verify that sign-in is locked after ten failed attempts', async ({ page, ui }) => {
   const { Login } = ui.CustomerWeb;
 
   await test.step('Sign in with the right password', async () => {

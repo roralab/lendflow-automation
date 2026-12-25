@@ -10,7 +10,7 @@ test.beforeEach('Setup: open the sign-in page', async ({ ui }) => {
   await expect(ui.CustomerWeb.Login.phoneInput).toBeVisible();
 });
 
-test('@TC-09 Verify that a lost connection is reported and the form is kept', async ({ page, ui }) => {
+test('@TC-09 @REGRESSION Verify that a lost connection is reported and the form is kept', async ({ page, ui }) => {
   const { Login } = ui.CustomerWeb;
 
   await test.step('Sign in while the server cannot be reached', async () => {

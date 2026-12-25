@@ -6,7 +6,9 @@
   "scripts": {
     "test:dev": "cross-env ENV=dev playwright test",
     "test:prod": "cross-env ENV=prod playwright test",
-    "test:tags": "playwright test --grep"
+    "test:tags": "playwright test --grep",
+    "lint": "eslint . --max-warnings 0",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "keywords": [],
   "author": "",
@@ -22,10 +24,15 @@
   "type": "module",
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
+    "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.65.1",
     "@types/node": "^26.6.11",
     "cross-env": "^10.1.0",
     "dotenv": "^18.0.10",
-    "tsconfig-paths": "^4.2.0"
+    "eslint": "^10.17.0",
+    "eslint-plugin-playwright": "^2.12.3",
+    "tsconfig-paths": "^4.2.0",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.77.0"
   }
 }

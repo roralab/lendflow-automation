@@ -1,0 +1,92 @@
+name: UI tests from source
+description: >
+  Builds the backend and the web apps from two checkouts, runs the UI tests against them and
+  reports to Slack. Used by the workflows of lending-be and lending-fe, which check this repository
+  out into the folder "automation".
+
+inputs:
+  backend:
+    description: Path of the lending-be checkout
+    required: true
+  frontend:
+    description: Path of the lending-fe checkout
+    required: true
+  suite:
+    description: The tag of the tests to run, SMOKE or REGRESSION
+    required: true
+  title:
+    description: First line of the report
+    required: true
+  slack-webhook-url:
+    description: Slack incoming webhook. Without it the report is only on the workflow page
+    default: ''
+
+runs:
+  using: composite
+  steps:
+    - id: apps
+      name: Leave out the apps that have no tests yet
+      shell: bash
+      working-directory: automation
+      run: |
+        with_tests=()
+        for app in customer-web banker-web loan-ops-web; do
+          if [ -n "$(find "tests/ui/modules/$app" -name '*.spec.ts' 2>/dev/null)" ]; then
+            with_tests+=("$app")
+          fi
+        done
+        echo "apps=${with_tests[*]}" >> "$GITHUB_OUTPUT"
+        echo "Apps under test: ${with_tests[*]:-none}" | tee -a "$GITHUB_STEP_SUMMARY"
+
+    - if: steps.apps.outputs.apps != ''
+      uses: pnpm/action-setup@v6
+      with:
+        package_json_file: automation/package.json
+
+    - if: steps.apps.outputs.apps != ''
+      uses: actions/setup-node@v7
+      with:
+        node-version: '22'
+        cache: pnpm
+        cache-dependency-path: |
+          automation/pnpm-lock.yaml
+          ${{ inputs.frontend }}/pnpm-lock.yaml
+
+    - if: steps.apps.outputs.apps != ''
+      name: Install Playwright
+      shell: bash
+      working-directory: automation
+      run: |
+        pnpm install --frozen-lockfile
+        pnpm exec playwright install --with-deps --only-shell chromium
+
+    - if: steps.apps.outputs.apps != ''
+      name: Run the tests
+      shell: bash
+      env:
+        BACKEND: ${{ inputs.backend }}
+        FRONTEND: ${{ inputs.frontend }}
+        APPS: ${{ steps.apps.outputs.apps }}
+        SUITE: ${{ inputs.suite }}
+      run: automation/scripts/test-from-source.sh "$BACKEND" "$FRONTEND" "$APPS" --grep "@$SUITE"
+
+    - if: ${{ !cancelled() && steps.apps.outputs.apps != '' }}
+      name: Keep the report
+      uses: actions/upload-artifact@v7
+      with:
+        name: playwright-report-${{ inputs.suite }}
+        path: |
+          automation/playwright-report/
+          automation/test-results/
+        if-no-files-found: ignore
+        retention-days: 7
+
+    - if: ${{ !cancelled() && steps.apps.outputs.apps != '' }}
+      name: Summarise the run and send it to Slack
+      shell: bash
+      env:
+        REPORT_TITLE: ${{ inputs.title }}
+        PR_URL: ${{ github.event.pull_request.html_url }}
+        RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        SLACK_WEBHOOK_URL: ${{ inputs.slack-webhook-url }}
+      run: node automation/scripts/report.mjs automation/test-results/results.json

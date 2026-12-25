@@ -6,7 +6,7 @@ test.beforeEach('Setup: open the sign-in page', async ({ ui }) => {
   await expect(ui.CustomerWeb.Login.phoneInput).toBeVisible();
 });
 
-test('@TC-12 Verify that an empty form flags both fields', async ({ page, ui }) => {
+test('@TC-12 @REGRESSION Verify that an empty form flags both fields', async ({ page, ui }) => {
   const { Login } = ui.CustomerWeb;
   const signInRequests = recordRequests(page, SIGN_IN_API);
 

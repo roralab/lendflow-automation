@@ -14,7 +14,7 @@ test.afterEach('Teardown: delete the customer', async ({ request }) => {
   await deleteCustomer(request, customer);
 });
 
-test('@TC-16 Verify that pressing sign in twice sends one request', async ({ page, ui }) => {
+test('@TC-16 @REGRESSION Verify that pressing sign in twice sends one request', async ({ page, ui }) => {
   const { Login, Requests } = ui.CustomerWeb;
   const signInRequests = recordRequests(page, SIGN_IN_API);
 

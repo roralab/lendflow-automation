@@ -9,7 +9,7 @@ test.beforeEach('Setup: open the sign-in page', async ({ ui }) => {
   await expect(ui.CustomerWeb.Login.phoneInput).toBeVisible();
 });
 
-test('@TC-15 Verify that the password can be shown and hidden', async ({ ui }) => {
+test('@TC-15 @REGRESSION Verify that the password can be shown and hidden', async ({ ui }) => {
   const { Login } = ui.CustomerWeb;
 
   await test.step('Enter a password: it is hidden', async () => {

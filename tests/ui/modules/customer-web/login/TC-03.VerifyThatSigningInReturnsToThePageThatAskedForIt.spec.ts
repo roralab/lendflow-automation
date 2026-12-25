@@ -15,7 +15,7 @@ test.afterEach('Teardown: delete the customer', async ({ request }) => {
   await deleteCustomer(request, customer);
 });
 
-test('@TC-03 Verify that signing in returns to the page that asked for it', async ({ page, ui }) => {
+test('@TC-03 @REGRESSION Verify that signing in returns to the page that asked for it', async ({ page, ui }) => {
   const { Login, Requests } = ui.CustomerWeb;
 
   await test.step('Open a protected page while signed out', async () => {

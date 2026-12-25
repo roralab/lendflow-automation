@@ -17,7 +17,7 @@ test.afterEach('Teardown: delete the customer', async ({ request }) => {
   await deleteCustomer(request, customer);
 });
 
-test('@TC-06 Verify that a wrong password is rejected', async ({ page, ui }) => {
+test('@TC-06 @REGRESSION Verify that a wrong password is rejected', async ({ page, ui }) => {
   const { Login } = ui.CustomerWeb;
 
   await test.step('Sign in with a wrong password', async () => {

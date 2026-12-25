@@ -13,7 +13,7 @@ test.afterEach('Teardown: delete the customer', async ({ request }) => {
   await deleteCustomer(request, customer);
 });
 
-test('@TC-04 Verify that the customer stays signed in after a reload', async ({ page, ui }) => {
+test('@TC-04 @REGRESSION Verify that the customer stays signed in after a reload', async ({ page, ui }) => {
   const { Login, Requests } = ui.CustomerWeb;
 
   await test.step('Sign in', async () => {

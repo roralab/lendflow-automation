@@ -65,6 +65,7 @@ export function loadJsonData<T>(filePath: string): T {
   } catch (error) {
     throw new Error(
       `Failed to load test data: ${absolutePath}\n${String(error)}`,
+      { cause: error },
     );
   }
 }
