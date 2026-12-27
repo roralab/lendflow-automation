@@ -102,7 +102,7 @@ jobs:
 
       # Anyone can download an artifact of a public repository, and the Playwright report and traces
       # hold the addresses of the deployed apps and the passwords the tests used. So the full report
-      # leaves here encrypted, and only the numbers and the spec names are readable.
+      # leaves here encrypted, and only the test names and their results are readable.
       # To open it: pnpm report:open <downloaded file>
       - name: Encrypt the HTML report
         if: ${{ !cancelled() }}
@@ -125,11 +125,15 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-      - name: Keep the numbers for the report
+      - name: Keep the names and results for the report
         if: ${{ !cancelled() }}
         run: |
           if [ -f test-results/results.json ]; then
-            jq '{stats, errors: [.errors[] | {}], suites: [.suites[] | {file}]}' \
+            jq 'def keep: {
+                  specs: [.specs[]? | {title, tests: [.tests[] | {status}]}],
+                  suites: [.suites[]? | keep]
+                };
+                {errors: [.errors[] | {}], suites: [.suites[] | keep]}' \
               test-results/results.json > summary.json
           fi
 

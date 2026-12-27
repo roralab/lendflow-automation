@@ -1,90 +1,116 @@
 import { appendFileSync, existsSync, readFileSync } from 'node:fs';
-import path from 'node:path';
 
 const env = process.env;
 
-type Summary = {
-  passed: number;
-  failed: number;
-  skipped: number;
-  flaky: number;
-  total: number;
-  errors: number;
-  specs: string[];
+// The statuses Playwright gives a test, in the order the sections are shown.
+const SECTIONS = [
+  { status: 'expected', icon: '✅', name: 'Passed' },
+  { status: 'unexpected', icon: '❌', name: 'Failed' },
+  { status: 'skipped', icon: '⏭️', name: 'Skipped' },
+  { status: 'flaky', icon: '⚠️', name: 'Flaky' },
+] as const;
+
+type Status = (typeof SECTIONS)[number]['status'];
+type TestCase = { title: string; status: Status };
+
+// The parts of Playwright's JSON report that are used here.
+type Suite = {
+  specs?: { title: string; tests: { status: Status }[] }[];
+  suites?: Suite[];
 };
 
-type Report = { green: boolean; title: string; lines: string[]; specs: string[] };
+type Results = { errors: number; testCases: TestCase[] };
+type Section = { heading: string; titles: string[] };
+type Report = { green: boolean; title: string; lines: string[]; sections: Section[] };
 
-function summarise(file: string | undefined): Summary | null {
+// '@TC-01 @SMOKE Verify that ...' becomes 'TC-01 Verify that ...'.
+const readableTitle = (title: string) =>
+  title.replace(/@(SMOKE|REGRESSION)\s*/g, '').replace(/@(TC-\d+)/g, '$1');
+
+function testCasesOf({ specs = [], suites = [] }: Suite): TestCase[] {
+  return [
+    ...specs.flatMap(({ title, tests }) =>
+      tests.map(({ status }) => ({ title: readableTitle(title), status })),
+    ),
+    ...suites.flatMap(testCasesOf),
+  ];
+}
+
+function readResults(file: string | undefined): Results | null {
   // No report means Playwright never got to run, for example because the install failed.
   if (!file || !existsSync(file)) return null;
 
-  const { stats, suites, errors = [] } = JSON.parse(readFileSync(file, 'utf-8'));
-  const { expected: passed, unexpected: failed, skipped, flaky } = stats;
+  const { suites, errors = [] } = JSON.parse(readFileSync(file, 'utf-8'));
   return {
-    passed,
-    failed,
-    skipped,
-    flaky,
-    total: passed + failed + skipped + flaky,
     // Errors outside a test, such as a spec that does not load.
     errors: errors.length,
-    specs: [...new Set<string>(suites.map(({ file }: { file: string }) => path.basename(file)))].sort(),
+    testCases: testCasesOf({ suites }).sort((a, b) =>
+      a.title.localeCompare(b.title, 'en', { numeric: true }),
+    ),
   };
 }
 
-function render(summary: Summary | null): Report {
+function render(results: Results | null): Report {
   const title = env.REPORT_TITLE || 'UI tests';
   const note = env.REPORT_NOTE ? [env.REPORT_NOTE] : [];
-  if (!summary) {
-    return { green: false, title: `❌ ${title}: the tests did not run`, lines: note, specs: [] };
+  if (!results) {
+    return { green: false, title: `❌ ${title}: the tests did not run`, lines: note, sections: [] };
   }
 
-  const { total, passed, failed, skipped, flaky, errors, specs } = summary;
-  const green = failed === 0 && errors === 0 && total > 0;
-  const lines = [
-    `Total: ${total} | Passed: ${passed} | Failed: ${failed} | Skipped: ${skipped}`,
-    `Flaky: ${flaky === 0 ? 'no' : `yes, ${flaky} passed only on a retry`}`,
-  ];
+  const { errors, testCases } = results;
+  const failed = testCases.some(({ status }) => status === 'unexpected');
+  const green = !failed && errors === 0 && testCases.length > 0;
+  const lines = [`Total: ${testCases.length}`];
   if (errors > 0) lines.push(`Errors outside a test: ${errors}`);
   lines.push(...note);
   return {
     green,
     title: `${green ? '✅' : '❌'} ${title}: ${green ? 'passed' : 'failed'}`,
     lines,
-    specs,
+    sections: SECTIONS.map(({ status, icon, name }) => {
+      const titles = testCases.filter((test) => test.status === status).map((test) => test.title);
+      return { heading: `${icon} ${name} (${titles.length})`, titles };
+    }),
   };
 }
 
 const escapeSlack = (text: string) =>
   text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 
-// Slack cuts long messages, so a big run names only the first specs.
-const MAX_SPECS = 20;
+// Slack cuts long messages, so a section names only its first test cases.
+const MAX_TITLES = 30;
 
-function slackText({ green, title, lines, specs }: Report): string {
-  const shown = specs.slice(0, MAX_SPECS).map((spec) => `• ${spec}`);
-  if (specs.length > MAX_SPECS) shown.push(`• and ${specs.length - MAX_SPECS} more`);
+function slackSection({ heading, titles }: Section): string {
+  const shown = titles.slice(0, MAX_TITLES).map((title) => `• ${escapeSlack(title)}`);
+  if (titles.length > MAX_TITLES) shown.push(`• and ${titles.length - MAX_TITLES} more`);
+  return [`*${heading}*`, ...shown].join('\n');
+}
+
+function slackText({ green, title, lines, sections }: Report): string {
   const links = [
     env.PR_URL && `<${env.PR_URL}|Pull request>`,
     env.RUN_URL && `<${env.RUN_URL}|Run and report>`,
   ].filter(Boolean);
+  // <!channel> is how Slack writes @channel: it notifies everyone in the channel.
+  const heading = `${green ? '' : '<!channel> '}*${escapeSlack(title)}*`;
   return [
-    // <!channel> is how Slack writes @channel: it notifies everyone in the channel.
-    `${green ? '' : '<!channel> '}*${escapeSlack(title)}*`,
-    ...lines.map(escapeSlack),
-    ...shown.map(escapeSlack),
+    [heading, ...lines.map(escapeSlack)].join('\n'),
+    ...sections.map(slackSection),
     links.join(' | '),
   ]
     .filter(Boolean)
-    .join('\n');
+    .join('\n\n');
 }
 
-function markdown({ title, lines, specs }: Report): string {
-  return [`## ${title}`, ...lines, specs.map((spec) => `- ${spec}`).join('\n')].join('\n\n') + '\n';
+function markdown({ title, lines, sections }: Report): string {
+  const blocks = sections.flatMap(({ heading, titles }) => [
+    `### ${heading}`,
+    titles.map((name) => `- ${name}`).join('\n'),
+  ]);
+  return [`## ${title}`, ...lines, ...blocks].filter(Boolean).join('\n\n') + '\n';
 }
 
-const report = render(summarise(process.argv[2]));
+const report = render(readResults(process.argv[2]));
 
 console.log(markdown(report));
 if (env.GITHUB_STEP_SUMMARY) appendFileSync(env.GITHUB_STEP_SUMMARY, markdown(report));
