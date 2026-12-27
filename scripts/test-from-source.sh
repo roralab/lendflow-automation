@@ -59,12 +59,20 @@ for _ in $(seq 1 30); do
   sleep 1
 done
 
+# The bank officer that approves a verification. The password lives as long as this backend.
+export KYC_OFFICER_USERNAME=kyc.officer1
+KYC_OFFICER_PASSWORD=$(openssl rand -hex 16)
+export KYC_OFFICER_PASSWORD
+
 api=(
   --network "$name"
   -e "DATABASE_URL=postgresql+asyncpg://lendflow:lendflow@$name-db:5432/lendflow"
   -e "JWT_SECRET=$(openssl rand -hex 32)"
   # The tests verify a mobile number with the code that the API returns in this mode.
   -e OTP_MODE=fixed
+  -e "STAFF_PASSWORD=$KYC_OFFICER_PASSWORD"
+  # Uploads go to a local folder. The default one is not writable inside the image.
+  -e STORAGE_DIR=/tmp/storage
 )
 docker run --rm "${api[@]}" "$name" alembic upgrade head
 docker run -d --name "$name-api" "${api[@]}" -p 127.0.0.1::8000 "$name" >/dev/null

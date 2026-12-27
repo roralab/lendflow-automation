@@ -19,6 +19,9 @@ Follow these steps in order. Do not skip the verification step.
 | `fixtures/ui.fixtures.ts` | Exports `test` (with the `ui` fixture) and `expect`. `createPages` builds every page an app exports. |
 | `shared-data-dev/<app>/tc-<nn>.json`, `shared-data-prod/<app>/tc-<nn>.json` | Test data per environment. |
 | `helpers/data.ts` | `loadJsonData<T>('@/<app>/tc-<nn>.json')` reads from `shared-data-<ENV>`. |
+| `helpers/customer-account.ts`, `helpers/verification.ts` | Preconditions through the API: register a customer, submit an identity verification, approve it as a bank officer. |
+| `helpers/random-data.ts` | Random data for new customers: `randomCustomer()`. |
+| `test-files/` | Files that tests upload. `helpers/test-files.ts` gives their path: `testFile('an-id-front.png')`. |
 | `tests/ui/modules/<app>/<feature>/` | Spec files. |
 
 The `@/` alias maps to the project root (`tsconfig.json`). In `loadJsonData`, `@/` means the `shared-data-<ENV>` folder instead.
@@ -178,7 +181,8 @@ Rules:
   let customer: CustomerAccount;
 
   test.beforeEach('Setup: register a customer, open the sign-in page', async ({ request, ui }) => {
-    customer = await createCustomer(request);
+    const newCustomer = randomCustomer();
+    customer = await createCustomer(request, newCustomer);
     await ui.CustomerWeb.Login.open();
   });
 
@@ -186,6 +190,12 @@ Rules:
     await deleteCustomer(request, customer);
   });
   ```
+
+  Generate the random data in the setup and pass it in. A helper that creates something through the
+  API never invents the data itself.
+
+  The bank keeps a customer who has started the identity check. A test that starts it deletes with
+  `deleteCustomer(request, customer, { mayBeKept: true })`.
 
   A test that creates nothing on the server needs no teardown.
 - One test case per file. Each test is independent: it creates or loads what it needs and does not depend on another test's state.

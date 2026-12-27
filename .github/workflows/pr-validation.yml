@@ -88,6 +88,8 @@ jobs:
           CUSTOMER_WEB_URL: ${{ secrets.CUSTOMER_WEB_URL }}
           BANKER_WEB_URL: ${{ secrets.BANKER_WEB_URL }}
           LOAN_OPS_WEB_URL: ${{ secrets.LOAN_OPS_WEB_URL }}
+          KYC_OFFICER_USERNAME: ${{ secrets.KYC_OFFICER_USERNAME }}
+          KYC_OFFICER_PASSWORD: ${{ secrets.KYC_OFFICER_PASSWORD }}
           SPECS: ${{ needs.detect.outputs.specs }}
         run: |
           # GitHub hides the secrets in the log, but not a host name on its own, as in a DNS error.
