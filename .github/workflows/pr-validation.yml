@@ -88,8 +88,8 @@ jobs:
           CUSTOMER_WEB_URL: ${{ secrets.CUSTOMER_WEB_URL }}
           BANKER_WEB_URL: ${{ secrets.BANKER_WEB_URL }}
           LOAN_OPS_WEB_URL: ${{ secrets.LOAN_OPS_WEB_URL }}
-          KYC_OFFICER_USERNAME: ${{ secrets.KYC_OFFICER_USERNAME }}
-          KYC_OFFICER_PASSWORD: ${{ secrets.KYC_OFFICER_PASSWORD }}
+          # Decrypts the .enc files in shared-data-dev. The same value as in .env.dev.
+          DATA_KEY: ${{ secrets.DATA_KEY }}
           SPECS: ${{ needs.detect.outputs.specs }}
         run: |
           # GitHub hides the secrets in the log, but not a host name on its own, as in a DNS error.
@@ -139,4 +139,4 @@ jobs:
           PR_URL: ${{ github.event.pull_request.html_url }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
-        run: node scripts/report.mjs summary.json
+        run: node --experimental-strip-types --no-warnings scripts/report.ts summary.json

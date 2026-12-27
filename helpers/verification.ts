@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import { expect, type APIRequestContext } from '@playwright/test';
 import { authorization, requireStatus, type CustomerAccount } from '@/helpers/customer-account';
+import type { StaffAccount } from '@/helpers/staff-accounts';
 import { testFile } from '@/helpers/test-files';
 
 export type VerificationData = {
@@ -88,11 +89,10 @@ export async function approveVerification(
 }
 
 /** Signs in the bank officer who decides on verifications, and returns the access token. */
-export async function signInAsOfficer(request: APIRequestContext): Promise<string> {
-  const { KYC_OFFICER_USERNAME: username, KYC_OFFICER_PASSWORD: password } = process.env;
-  if (!username || !password) {
-    throw new Error('Set KYC_OFFICER_USERNAME and KYC_OFFICER_PASSWORD to approve a verification.');
-  }
+export async function signInAsOfficer(
+  request: APIRequestContext,
+  { username, password }: StaffAccount,
+): Promise<string> {
   // The staff sign-in takes the username in the phone field.
   const signedIn = await request.post('/api/staff/token', { data: { phone: username, password } });
   await requireStatus(signedIn, 200, 'sign in as a bank officer');

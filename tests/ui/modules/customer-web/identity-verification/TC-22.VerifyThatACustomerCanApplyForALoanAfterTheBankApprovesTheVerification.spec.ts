@@ -2,6 +2,7 @@ import { test, expect } from '@/fixtures/ui.fixtures';
 import { createCustomer, deleteCustomer, type CustomerAccount } from '@/helpers/customer-account';
 import { loadJsonData } from '@/helpers/data';
 import { randomCustomer } from '@/helpers/random-data';
+import { loadStaffAccounts } from '@/helpers/staff-accounts';
 import { approveVerification, signInAsOfficer, submitVerification } from '@/helpers/verification';
 
 type TestData = typeof import('@/shared-data-dev/customer-web/tc-22.json');
@@ -12,7 +13,10 @@ let customer: CustomerAccount;
 test.beforeEach('Setup: register a customer whose verification the bank approved, open the sign-in page', async ({ request, ui }) => {
   test.slow(); // The setup takes the customer through the whole verification.
   // First, so that nothing is left behind when the officer cannot sign in.
-  const officerToken = await signInAsOfficer(request);
+  const { kycOfficer } = loadStaffAccounts();
+  console.log(`Signing in as KYC officer ${kycOfficer.username}...`);
+  console.log(`Signing in as KYC officer ${kycOfficer.password}...`);
+  const officerToken = await signInAsOfficer(request, kycOfficer);
   const newCustomer = randomCustomer();
   customer = await createCustomer(request, newCustomer);
   await submitVerification(request, customer, data.verification);

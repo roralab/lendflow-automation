@@ -1,12 +1,25 @@
 // Summarises a Playwright JSON report: always as Markdown on the workflow page, and in Slack when
 // SLACK_WEBHOOK_URL is set. REPORT_NOTE adds a line of its own.
 //
-// Usage: node scripts/report.mjs <results.json>
+// Usage: node --experimental-strip-types scripts/report.ts <results.json>
 import { appendFileSync, existsSync, readFileSync } from 'node:fs';
+import path from 'node:path';
 
 const env = process.env;
 
-function summarise(file) {
+type Summary = {
+  passed: number;
+  failed: number;
+  skipped: number;
+  flaky: number;
+  total: number;
+  errors: number;
+  specs: string[];
+};
+
+type Report = { title: string; lines: string[]; specs: string[] };
+
+function summarise(file: string | undefined): Summary | null {
   // No report means Playwright never got to run, for example because the install failed.
   if (!file || !existsSync(file)) return null;
 
@@ -20,11 +33,11 @@ function summarise(file) {
     total: passed + failed + skipped + flaky,
     // Errors outside a test, such as a spec that does not load.
     errors: errors.length,
-    specs: [...new Set(suites.map((suite) => suite.file.split('/').pop()))].sort(),
+    specs: [...new Set<string>(suites.map(({ file }: { file: string }) => path.basename(file)))].sort(),
   };
 }
 
-function render(summary) {
+function render(summary: Summary | null): Report {
   const title = env.REPORT_TITLE || 'UI tests';
   const note = env.REPORT_NOTE ? [env.REPORT_NOTE] : [];
   if (!summary) return { title: `❌ ${title}: the tests did not run`, lines: note, specs: [] };
@@ -40,13 +53,13 @@ function render(summary) {
   return { title: `${green ? '✅' : '❌'} ${title}: ${green ? 'passed' : 'failed'}`, lines, specs };
 }
 
-const escapeSlack = (text) =>
+const escapeSlack = (text: string) =>
   text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 
 // Slack cuts long messages, so a big run names only the first specs.
 const MAX_SPECS = 20;
 
-function slackText({ title, lines, specs }) {
+function slackText({ title, lines, specs }: Report): string {
   const shown = specs.slice(0, MAX_SPECS).map((spec) => `• ${spec}`);
   if (specs.length > MAX_SPECS) shown.push(`• and ${specs.length - MAX_SPECS} more`);
   const links = [
@@ -63,7 +76,7 @@ function slackText({ title, lines, specs }) {
     .join('\n');
 }
 
-function markdown({ title, lines, specs }) {
+function markdown({ title, lines, specs }: Report): string {
   return [`## ${title}`, ...lines, specs.map((spec) => `- ${spec}`).join('\n')].join('\n\n') + '\n';
 }
 

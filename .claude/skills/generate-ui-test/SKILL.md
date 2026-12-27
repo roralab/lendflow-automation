@@ -18,6 +18,8 @@ Follow these steps in order. Do not skip the verification step.
 | `shared-page-objects/index.ts` | Registers apps: `export * as CustomerWeb from './customer-web';` |
 | `fixtures/ui.fixtures.ts` | Exports `test` (with the `ui` fixture) and `expect`. `createPages` builds every page an app exports. |
 | `shared-data-dev/<app>/tc-<nn>.json`, `shared-data-prod/<app>/tc-<nn>.json` | Test data per environment. |
+| `shared-data-<env>/<app>/*.enc` | Data that must stay secret, encrypted with `DATA_KEY` of `.env.<env>`. `loadEncryptedData()` in `helpers/data.ts` reads it. To add or change data: `pnpm data:decrypt <env>`, edit the `.secret.json` files, `pnpm data:encrypt <env>`. |
+| `helpers/staff-accounts.ts` | `loadStaffAccounts()`: the bank staff accounts from `banker-web/accounts.enc`, such as `kycOfficer`. |
 | `helpers/data.ts` | `loadJsonData<T>('@/<app>/tc-<nn>.json')` reads from `shared-data-<ENV>`. |
 | `helpers/customer-account.ts`, `helpers/verification.ts` | Preconditions through the API: register a customer, submit an identity verification, approve it as a bank officer. |
 | `helpers/random-data.ts` | Random data for new customers: `randomCustomer()`. |
@@ -129,8 +131,10 @@ Create both files, with the same keys:
 Rules:
 
 - Keys are camelCase English.
-- Never put accounts in these files. A test that signs in registers its own customer (see section 5,
-  setup and teardown).
+- Never put customer accounts in these files. A test that signs in registers its own customer (see
+  section 5, setup and teardown).
+- Bank staff cannot register. A test that needs one calls `loadStaffAccounts()` in its setup. Never
+  write a staff password, or `DATA_KEY`, in any file that git tracks.
 - Never put real customer data or production passwords in these files.
 - If the case has no data, do not create the files and do not call `loadJsonData`.
 

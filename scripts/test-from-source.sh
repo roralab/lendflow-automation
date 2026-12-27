@@ -59,10 +59,22 @@ for _ in $(seq 1 30); do
   sleep 1
 done
 
-# The bank officer that approves a verification. The password lives as long as this backend.
-export KYC_OFFICER_USERNAME=kyc.officer1
-KYC_OFFICER_PASSWORD=$(openssl rand -hex 16)
-export KYC_OFFICER_PASSWORD
+# Bank staff for this backend only, encrypted the way the tests expect. The real accounts and their
+# key are not needed here.
+staff_password=$(openssl rand -hex 16)
+DATA_KEY=$(openssl rand -base64 32)
+ENCRYPTED_DATA_DIR="$logs/data"
+export DATA_KEY ENCRYPTED_DATA_DIR
+mkdir -p "$ENCRYPTED_DATA_DIR/banker-web"
+STAFF_PASSWORD=$staff_password node --experimental-strip-types --no-warnings --input-type=module -e "
+  import { writeFileSync } from 'node:fs';
+  import { encrypt } from './helpers/encryption.ts';
+  const kycOfficer = { username: 'kyc.officer1', password: process.env.STAFF_PASSWORD };
+  writeFileSync(
+    process.env.ENCRYPTED_DATA_DIR + '/banker-web/accounts.enc',
+    encrypt(JSON.stringify({ kycOfficer }), process.env.DATA_KEY),
+  );
+"
 
 api=(
   --network "$name"
@@ -70,7 +82,7 @@ api=(
   -e "JWT_SECRET=$(openssl rand -hex 32)"
   # The tests verify a mobile number with the code that the API returns in this mode.
   -e OTP_MODE=fixed
-  -e "STAFF_PASSWORD=$KYC_OFFICER_PASSWORD"
+  -e "STAFF_PASSWORD=$staff_password"
   # Uploads go to a local folder. The default one is not writable inside the image.
   -e STORAGE_DIR=/tmp/storage
 )

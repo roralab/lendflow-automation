@@ -6,6 +6,8 @@
     "strict": true,
     "esModuleInterop": true,
     "resolveJsonModule": true,
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,
     "types": [
@@ -21,6 +23,7 @@
   "include": [
     "tests/**/*.ts",
     "helpers/**/*.ts",
+    "scripts/**/*.ts",
     "types/**/*.ts",
     "fixtures/**/*.ts",
     "shared-page-objects/**/*.ts",

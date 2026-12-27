@@ -13,10 +13,6 @@ export default tseslint.config(
     rules: { '@typescript-eslint/no-floating-promises': 'error' },
   },
   {
-    files: ['scripts/**/*.mjs'],
-    languageOptions: { globals: { console: 'readonly', fetch: 'readonly', process: 'readonly' } },
-  },
-  {
     files: ['tests/**/*.spec.ts'],
     ...playwright.configs['flat/recommended'],
   },
