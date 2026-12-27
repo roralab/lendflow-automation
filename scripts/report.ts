@@ -1,7 +1,3 @@
-// Summarises a Playwright JSON report: always as Markdown on the workflow page, and in Slack when
-// SLACK_WEBHOOK_URL is set. REPORT_NOTE adds a line of its own.
-//
-// Usage: node --experimental-strip-types scripts/report.ts <results.json>
 import { appendFileSync, existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
@@ -17,7 +13,7 @@ type Summary = {
   specs: string[];
 };
 
-type Report = { title: string; lines: string[]; specs: string[] };
+type Report = { green: boolean; title: string; lines: string[]; specs: string[] };
 
 function summarise(file: string | undefined): Summary | null {
   // No report means Playwright never got to run, for example because the install failed.
@@ -40,7 +36,9 @@ function summarise(file: string | undefined): Summary | null {
 function render(summary: Summary | null): Report {
   const title = env.REPORT_TITLE || 'UI tests';
   const note = env.REPORT_NOTE ? [env.REPORT_NOTE] : [];
-  if (!summary) return { title: `❌ ${title}: the tests did not run`, lines: note, specs: [] };
+  if (!summary) {
+    return { green: false, title: `❌ ${title}: the tests did not run`, lines: note, specs: [] };
+  }
 
   const { total, passed, failed, skipped, flaky, errors, specs } = summary;
   const green = failed === 0 && errors === 0 && total > 0;
@@ -50,7 +48,12 @@ function render(summary: Summary | null): Report {
   ];
   if (errors > 0) lines.push(`Errors outside a test: ${errors}`);
   lines.push(...note);
-  return { title: `${green ? '✅' : '❌'} ${title}: ${green ? 'passed' : 'failed'}`, lines, specs };
+  return {
+    green,
+    title: `${green ? '✅' : '❌'} ${title}: ${green ? 'passed' : 'failed'}`,
+    lines,
+    specs,
+  };
 }
 
 const escapeSlack = (text: string) =>
@@ -59,7 +62,7 @@ const escapeSlack = (text: string) =>
 // Slack cuts long messages, so a big run names only the first specs.
 const MAX_SPECS = 20;
 
-function slackText({ title, lines, specs }: Report): string {
+function slackText({ green, title, lines, specs }: Report): string {
   const shown = specs.slice(0, MAX_SPECS).map((spec) => `• ${spec}`);
   if (specs.length > MAX_SPECS) shown.push(`• and ${specs.length - MAX_SPECS} more`);
   const links = [
@@ -67,7 +70,8 @@ function slackText({ title, lines, specs }: Report): string {
     env.RUN_URL && `<${env.RUN_URL}|Run and report>`,
   ].filter(Boolean);
   return [
-    `*${escapeSlack(title)}*`,
+    // <!channel> is how Slack writes @channel: it notifies everyone in the channel.
+    `${green ? '' : '<!channel> '}*${escapeSlack(title)}*`,
     ...lines.map(escapeSlack),
     ...shown.map(escapeSlack),
     links.join(' | '),

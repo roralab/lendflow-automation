@@ -101,7 +101,30 @@ jobs:
           pnpm exec playwright test "${specs[@]}"
 
       # Anyone can download an artifact of a public repository, and the Playwright report and traces
-      # hold the addresses of the deployed apps. So only the numbers and the spec names leave here.
+      # hold the addresses of the deployed apps and the passwords the tests used. So the full report
+      # leaves here encrypted, and only the numbers and the spec names are readable.
+      # To open it: pnpm report:open <downloaded file>
+      - name: Encrypt the HTML report
+        if: ${{ !cancelled() }}
+        env:
+          DATA_KEY: ${{ secrets.DATA_KEY }}
+        run: |
+          if [ ! -d playwright-report ]; then
+            echo 'There is no HTML report.'
+          elif [ -z "$DATA_KEY" ]; then
+            echo '::warning::The secret DATA_KEY is not set, so the HTML report is not kept.'
+          else
+            scripts/html-report.sh pack playwright-report.enc
+          fi
+
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: playwright-report.enc
+          if-no-files-found: ignore
+          retention-days: 7
+
       - name: Keep the numbers for the report
         if: ${{ !cancelled() }}
         run: |
