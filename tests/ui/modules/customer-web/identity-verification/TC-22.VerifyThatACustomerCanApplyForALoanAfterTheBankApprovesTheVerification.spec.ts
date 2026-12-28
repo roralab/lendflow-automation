@@ -15,7 +15,6 @@ test.beforeEach('Setup: register a customer whose verification the bank approved
   // First, so that nothing is left behind when the officer cannot sign in.
   const { kycOfficer } = loadStaffAccounts();
   console.log(`Signing in as KYC officer ${kycOfficer.username}...`);
-  console.log(`Signing in as KYC officer ${kycOfficer.password}...`);
   const officerToken = await signInAsOfficer(request, kycOfficer);
   const newCustomer = randomCustomer();
   customer = await createCustomer(request, newCustomer);
