@@ -21,6 +21,7 @@
   "include": [
     "tests/**/*.ts",
     "helpers/**/*.ts",
+    "scripts/**/*.ts",
     "types/**/*.ts",
     "fixtures/**/*.ts",
     "shared-page-objects/**/*.ts",

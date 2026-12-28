@@ -17,6 +17,12 @@ inputs:
   slack-webhook-url:
     description: Slack incoming webhook. Without it the report is only on the workflow page
     default: ''
+  test-management-url:
+    description: Address of the Test Management backend. Without it the results are not sent there
+    default: ''
+  test-management-token:
+    description: CI token of the project in Test Management
+    default: ''
 
 runs:
   using: composite
@@ -74,6 +80,25 @@ runs:
         path: automation/reports/
         if-no-files-found: ignore
         retention-days: 7
+
+    # The tests decide whether the job is green, not this step.
+    - if: ${{ !cancelled() && steps.apps.outputs.apps != '' && inputs.test-management-url != '' }}
+      name: Send the results to Test Management
+      shell: bash
+      working-directory: automation
+      env:
+        TITLE: ${{ inputs.title }}
+        # Shown on the run. These tests used the apps built here, not the deployed ones.
+        ENV: ci
+        TEST_MANAGEMENT_URL: ${{ inputs.test-management-url }}
+        TEST_MANAGEMENT_TOKEN: ${{ inputs.test-management-token }}
+      run: |
+        for suite in SMOKE REGRESSION; do
+          results=reports/$suite/test-results/results.json
+          if [ -f "$results" ]; then
+            node --experimental-strip-types --no-warnings scripts/send-report.ts "$results" "$suite, $TITLE" || true
+          fi
+        done
 
     - if: ${{ !cancelled() && steps.apps.outputs.apps != '' }}
       name: Summarise the run and send it to Slack
