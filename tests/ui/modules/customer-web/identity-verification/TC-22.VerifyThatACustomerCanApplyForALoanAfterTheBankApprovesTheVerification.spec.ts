@@ -10,6 +10,12 @@ const data = loadJsonData<TestData>('@/customer-web/tc-22.json');
 
 let customer: CustomerAccount;
 
+// Only the check of a pull request sets this. The tests after a merge still run this case.
+test.skip(
+  process.env.SKIP_KNOWN_ISSUES === 'true',
+  'Known issue: the deployed backend answers 500 when an ID card is uploaded',
+);
+
 test.beforeEach('Setup: register a customer whose verification the bank approved, open the sign-in page', async ({ request, ui }) => {
   test.slow(); // The setup takes the customer through the whole verification.
   // First, so that nothing is left behind when the officer cannot sign in.

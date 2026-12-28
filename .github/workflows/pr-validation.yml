@@ -85,6 +85,9 @@ jobs:
       - name: Run the tests
         env:
           ENV: dev
+          # Temporary: skips the tests that fail because of a known issue of the deployed application, so
+          # that they do not block a merge. Remove it when the issue is fixed.
+          SKIP_KNOWN_ISSUES: 'true'
           CUSTOMER_WEB_URL: ${{ secrets.CUSTOMER_WEB_URL }}
           BANKER_WEB_URL: ${{ secrets.BANKER_WEB_URL }}
           LOAN_OPS_WEB_URL: ${{ secrets.LOAN_OPS_WEB_URL }}

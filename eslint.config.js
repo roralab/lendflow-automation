@@ -19,6 +19,8 @@ export default tseslint.config(
   {
     files: ['tests/**/*.spec.ts'],
     rules: {
+      // A test may be skipped under a condition, for a known issue, but not switched off for good.
+      'playwright/no-skipped-test': ['error', { allowConditional: true }],
       // CI picks the tests by suite tag, so a test without one would never run there.
       'playwright/valid-title': [
         'error',
