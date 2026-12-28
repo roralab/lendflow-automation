@@ -11,11 +11,12 @@ const SECTIONS = [
 ] as const;
 
 type Status = (typeof SECTIONS)[number]['status'];
-type TestCase = { title: string; status: Status };
+type Kind = 'API' | 'UI';
+type TestCase = { title: string; status: Status; kind: Kind };
 
 // The parts of Playwright's JSON report that are used here.
 type Suite = {
-  specs?: { title: string; tests: { status: Status }[] }[];
+  specs?: { title: string; tests: { status: Status; projectName: string }[] }[];
   suites?: Suite[];
 };
 
@@ -30,7 +31,12 @@ const readableTitle = (title: string) =>
 function testCasesOf({ specs = [], suites = [] }: Suite): TestCase[] {
   return [
     ...specs.flatMap(({ title, tests }) =>
-      tests.map(({ status }) => ({ title: readableTitle(title), status })),
+      tests.map(({ status, projectName }) => ({
+        title: readableTitle(title),
+        status,
+        // The projects of playwright.config.ts: "api", and one for each web app.
+        kind: projectName === 'api' ? ('API' as const) : ('UI' as const),
+      })),
     ),
     ...suites.flatMap(testCasesOf),
   ];
@@ -50,8 +56,20 @@ function readResults(file: string | undefined): Results | null {
   };
 }
 
-function render(results: Results | null): Report {
-  const title = env.REPORT_TITLE || 'UI tests';
+// API and UI tests get a report each. Without any test there is one report, which says so.
+function reportsOf(results: Results | null): Report[] {
+  const name = env.REPORT_TITLE || 'tests';
+  const kinds = [...new Set(results?.testCases.map(({ kind }) => kind))].sort();
+  if (!results || kinds.length === 0) {
+    return [render(results, name.charAt(0).toUpperCase() + name.slice(1))];
+  }
+  return kinds.map((kind) => {
+    const testCases = results.testCases.filter((test) => test.kind === kind);
+    return render({ ...results, testCases }, `${kind} ${name}`);
+  });
+}
+
+function render(results: Results | null, title: string): Report {
   const note = env.REPORT_NOTE ? [env.REPORT_NOTE] : [];
   if (!results) {
     return { green: false, title: `❌ ${title}: the tests did not run`, lines: note, sections: [] };
@@ -110,15 +128,8 @@ function markdown({ title, lines, sections }: Report): string {
   return [`## ${title}`, ...lines, ...blocks].filter(Boolean).join('\n\n') + '\n';
 }
 
-const report = render(readResults(process.argv[2]));
-
-console.log(markdown(report));
-if (env.GITHUB_STEP_SUMMARY) appendFileSync(env.GITHUB_STEP_SUMMARY, markdown(report));
-
-if (!env.SLACK_WEBHOOK_URL) {
-  console.log('SLACK_WEBHOOK_URL is not set: nothing sent to Slack.');
-} else {
-  const response = await fetch(env.SLACK_WEBHOOK_URL, {
+async function sendToSlack(webhook: string, report: Report): Promise<void> {
+  const response = await fetch(webhook, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ text: slackText(report) }),
@@ -128,4 +139,17 @@ if (!env.SLACK_WEBHOOK_URL) {
     process.exit(1);
   }
   console.log('Sent to Slack.');
+}
+
+const reports = reportsOf(readResults(process.argv[2]));
+
+for (const report of reports) {
+  console.log(markdown(report));
+  if (env.GITHUB_STEP_SUMMARY) appendFileSync(env.GITHUB_STEP_SUMMARY, markdown(report));
+}
+
+if (env.SLACK_WEBHOOK_URL) {
+  for (const report of reports) await sendToSlack(env.SLACK_WEBHOOK_URL, report);
+} else {
+  console.log('SLACK_WEBHOOK_URL is not set: nothing sent to Slack.');
 }

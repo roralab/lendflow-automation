@@ -1,0 +1,10 @@
+{
+  "infoRequest": {
+    "decision": "INFO_REQUESTED",
+    "docTypes": [
+      "INCOME_PROOF"
+    ],
+    "note": "Please send a clear payslip"
+  },
+  "payslip": "payslips-3-months.pdf"
+}

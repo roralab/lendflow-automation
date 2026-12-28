@@ -133,7 +133,7 @@ jobs:
         run: |
           if [ -f test-results/results.json ]; then
             jq 'def keep: {
-                  specs: [.specs[]? | {title, tests: [.tests[] | {status}]}],
+                  specs: [.specs[]? | {title, tests: [.tests[] | {status, projectName}]}],
                   suites: [.suites[]? | keep]
                 };
                 {errors: [.errors[] | {}], suites: [.suites[] | keep]}' \
@@ -165,7 +165,8 @@ jobs:
 
       - name: Summarise the run and send it to Slack
         env:
-          REPORT_TITLE: 'UI tests, PR #${{ github.event.pull_request.number }}'
+          # The report puts "API" or "UI" in front.
+          REPORT_TITLE: 'tests, PR #${{ github.event.pull_request.number }}'
           PR_URL: ${{ github.event.pull_request.html_url }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}

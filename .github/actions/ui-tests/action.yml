@@ -1,16 +1,20 @@
-name: UI tests from source
+name: Tests from source
 description: >
-  Builds the backend and the web apps from two checkouts, runs the smoke suite and, when it passes,
-  the regression suite against them, and reports each to Slack. Used by the workflows of lending-be and lending-fe, which check this repository
-  out into the folder "automation".
+  Builds the backend, and the web apps that are under test, from checkouts. Runs the smoke suite and,
+  when it passes, the regression suite against them, and reports each to Slack and Test Management.
+  Used by the workflows of lending-be and lending-fe, which check this repository out into the
+  folder "automation".
 
 inputs:
   backend:
     description: Path of the lending-be checkout
     required: true
   frontend:
-    description: Path of the lending-fe checkout
-    required: true
+    description: Path of the lending-fe checkout. Not needed when only "api" is under test
+    default: ''
+  apps:
+    description: What to test. "api" is the backend itself, without a browser
+    default: customer-web banker-web loan-ops-web
   title:
     description: What was tested, for the first line of the report
     required: true
@@ -31,10 +35,14 @@ runs:
       name: Leave out the apps that have no tests yet
       shell: bash
       working-directory: automation
+      env:
+        APPS: ${{ inputs.apps }}
       run: |
         with_tests=()
-        for app in customer-web banker-web loan-ops-web; do
-          if [ -n "$(find "tests/ui/modules/$app" -name '*.spec.ts' 2>/dev/null)" ]; then
+        for app in $APPS; do
+          specs=tests/ui/modules/$app
+          if [ "$app" = api ]; then specs=tests/api; fi
+          if [ -n "$(find "$specs" -name '*.spec.ts' 2>/dev/null)" ]; then
             with_tests+=("$app")
           fi
         done
@@ -53,15 +61,19 @@ runs:
         cache: pnpm
         cache-dependency-path: |
           automation/pnpm-lock.yaml
-          ${{ inputs.frontend }}/pnpm-lock.yaml
+          ${{ inputs.frontend || 'automation' }}/pnpm-lock.yaml
 
     - if: steps.apps.outputs.apps != ''
       name: Install Playwright
       shell: bash
       working-directory: automation
+      env:
+        APPS: ${{ steps.apps.outputs.apps }}
       run: |
         pnpm install --frozen-lockfile
-        pnpm exec playwright install --with-deps --only-shell chromium
+        if [ "$APPS" != api ]; then
+          pnpm exec playwright install --with-deps --only-shell chromium
+        fi
 
     - if: steps.apps.outputs.apps != ''
       name: Run the tests
@@ -109,12 +121,13 @@ runs:
         RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         SLACK_WEBHOOK_URL: ${{ inputs.slack-webhook-url }}
       run: |
+        # The report puts "API" or "UI" in front of the title.
         smoke=automation/reports/SMOKE/test-results/results.json
         regression=automation/reports/REGRESSION/test-results/results.json
         if [ ! -f "$regression" ]; then
           export REPORT_NOTE='Regression did not run.'
         fi
-        REPORT_TITLE="Smoke tests, $TITLE" node --experimental-strip-types --no-warnings automation/scripts/report.ts "$smoke"
+        REPORT_TITLE="smoke tests, $TITLE" node --experimental-strip-types --no-warnings automation/scripts/report.ts "$smoke"
         if [ -f "$regression" ]; then
-          REPORT_TITLE="Regression tests, $TITLE" node --experimental-strip-types --no-warnings automation/scripts/report.ts "$regression"
+          REPORT_TITLE="regression tests, $TITLE" node --experimental-strip-types --no-warnings automation/scripts/report.ts "$regression"
         fi

@@ -67,7 +67,11 @@ export async function deleteCustomer(
   { mayBeKept = false }: { mayBeKept?: boolean } = {},
 ): Promise<void> {
   if (!account) return;
-  const deleted = await request.delete('/api/me', { headers: authorization(account.accessToken) });
+  const deleted = await request.delete('/api/me', {
+    headers: authorization(account.accessToken),
+    // The backend closes the connection after an error 500, so the next request can be cut off.
+    maxRetries: 2,
+  });
   if (mayBeKept && deleted.status() === 409) return;
   await requireStatus(deleted, 204, `delete the test customer ${account.phone}`);
 }

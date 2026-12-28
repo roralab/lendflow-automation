@@ -1,10 +1,13 @@
 #!/usr/bin/env bash
 #
-# Builds the backend and the web apps from source, starts them on this machine with an empty
+# Builds the backend and the apps under test from source, starts them on this machine with an empty
 # database, runs the tests against them, and removes everything again. Nothing deployed is touched.
 #
 #   scripts/test-from-source.sh <backend dir> <frontend dir> "<apps>" ["<suites>"]
 #   scripts/test-from-source.sh ../lendflow-api ../lendflow-web "customer-web" "SMOKE"
+#   scripts/test-from-source.sh ../lendflow-api "" "api"
+#
+# The app "api" stands for the backend itself: its tests need no web app and no frontend directory.
 #
 # A suite is the tag in the test titles. The suites run in the order given, by default smoke and then
 # regression, and the first one that fails stops the rest. Each leaves its report in reports/<suite>.
@@ -13,7 +16,7 @@
 set -euo pipefail
 
 backend=$(cd "$1" && pwd)
-frontend=$(cd "$2" && pwd)
+frontend=${2:+$(cd "$2" && pwd)}
 read -ra apps <<<"$3"
 read -ra suites <<<"${4:-SMOKE REGRESSION}"
 
@@ -105,7 +108,11 @@ export LOAN_OPS_WEB_URL=http://not-started.invalid
 
 projects=()
 port=${FIRST_PORT:-8791}
+export API_URL=$origin
 for app in "${apps[@]}"; do
+  projects+=("--project=$app")
+  if [ "$app" = api ]; then continue; fi
+
   echo "--- $app"
   # Built and served the way Cloudflare does it.
   bash "$frontend/scripts/cf-build.sh" "$app" >"$logs/$app-build.log" 2>&1 || {
@@ -122,7 +129,6 @@ for app in "${apps[@]}"; do
 
   variable=$(tr 'a-z-' 'A-Z_' <<<"$app")_URL
   export "$variable=http://127.0.0.1:$port"
-  projects+=("--project=$app")
   port=$((port + 1))
 done
 

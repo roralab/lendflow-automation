@@ -58,6 +58,15 @@ export default defineConfig({
 
   projects: [
     {
+      // No browser: these tests call the backend directly, or through the customer web when only that
+      // address is known.
+      name: 'api',
+      testDir: './tests/api',
+      use: {
+        baseURL: process.env.API_URL || process.env.CUSTOMER_WEB_URL,
+      },
+    },
+    {
       name: 'customer-web',
       testDir: './tests/ui/modules/customer-web',
       use: {
