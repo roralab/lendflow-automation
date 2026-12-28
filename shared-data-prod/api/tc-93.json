@@ -1,0 +1,9 @@
+{
+  "loan": {
+    "product": "PL",
+    "amount": 50000000,
+    "termMonths": 12,
+    "purpose": "Education"
+  },
+  "message": "Complete identity verification to apply for a loan."
+}

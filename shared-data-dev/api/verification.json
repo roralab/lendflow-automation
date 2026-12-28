@@ -1,0 +1,23 @@
+{
+  "idCardFront": "an-id-front.png",
+  "idCardBack": "an-id-back.png",
+  "selfie": "an-selfie.png",
+  "profile": {
+    "employmentType": "SALARIED",
+    "occupation": "Accountant",
+    "employerName": "ABC Company",
+    "monthlyIncome": 25000000,
+    "existingMonthlyDebt": 0,
+    "currentAddressSameAsId": true
+  },
+  "documents": [
+    {
+      "type": "INCOME_PROOF",
+      "file": "payslips-3-months.pdf"
+    },
+    {
+      "type": "EMPLOYMENT_CONTRACT",
+      "file": "employment-contract.pdf"
+    }
+  ]
+}
