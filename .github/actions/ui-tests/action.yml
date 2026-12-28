@@ -121,12 +121,13 @@ runs:
         RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         SLACK_WEBHOOK_URL: ${{ inputs.slack-webhook-url }}
       run: |
+        # The report puts "API" or "UI" in front of the title.
         smoke=automation/reports/SMOKE/test-results/results.json
         regression=automation/reports/REGRESSION/test-results/results.json
         if [ ! -f "$regression" ]; then
           export REPORT_NOTE='Regression did not run.'
         fi
-        REPORT_TITLE="Smoke tests, $TITLE" node --experimental-strip-types --no-warnings automation/scripts/report.ts "$smoke"
+        REPORT_TITLE="smoke tests, $TITLE" node --experimental-strip-types --no-warnings automation/scripts/report.ts "$smoke"
         if [ -f "$regression" ]; then
-          REPORT_TITLE="Regression tests, $TITLE" node --experimental-strip-types --no-warnings automation/scripts/report.ts "$regression"
+          REPORT_TITLE="regression tests, $TITLE" node --experimental-strip-types --no-warnings automation/scripts/report.ts "$regression"
         fi
