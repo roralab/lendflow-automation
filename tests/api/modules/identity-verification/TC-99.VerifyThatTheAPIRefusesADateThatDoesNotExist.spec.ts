@@ -9,6 +9,14 @@ const verification = loadJsonData<VerificationData>('@/api/verification.json');
 
 let customer: CustomerAccount;
 
+// Only the check of a pull request sets this. The tests after a merge still run this case, and it
+// fails there until the backend is fixed.
+test.skip(
+  process.env.SKIP_KNOWN_ISSUES === 'true',
+  'Known issues: a date that does not exist is answered with 500; ' +
+    'the deployed backend answers 500 when an ID card is uploaded',
+);
+
 test.beforeEach('Setup: register a customer whose ID card is read but not confirmed', async ({ request }) => {
   const newCustomer = randomCustomer();
   customer = await createCustomer(request, newCustomer);

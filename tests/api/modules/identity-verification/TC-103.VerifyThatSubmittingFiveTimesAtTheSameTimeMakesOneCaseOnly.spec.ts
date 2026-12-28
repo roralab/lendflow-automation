@@ -17,6 +17,14 @@ const verification = loadJsonData<VerificationData>('@/api/verification.json');
 let customer: CustomerAccount;
 let officerToken: string;
 
+// Only the check of a pull request sets this. The tests after a merge still run this case, and it
+// fails there until the backend is fixed.
+test.skip(
+  process.env.SKIP_KNOWN_ISSUES === 'true',
+  'Known issues: two submits at the same time can both be accepted; ' +
+    'the deployed backend answers 500 when an ID card is uploaded',
+);
+
 test.beforeEach('Setup: sign in a KYC officer, register a customer who is ready to submit', async ({ request }) => {
   // First, so that nothing is left behind when the officer cannot sign in.
   officerToken = await signInAsOfficer(request, loadStaffAccounts().kycOfficer);
