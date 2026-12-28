@@ -1,6 +1,7 @@
 import { test, expect } from '@/fixtures/ui.fixtures';
 import { createCustomer, deleteCustomer, type CustomerAccount } from '@/helpers/customer-account';
 import { loadJsonData } from '@/helpers/data';
+import { randomCustomer } from '@/helpers/random-data';
 import { SIGN_IN_API } from '@/helpers/requests';
 
 type TestData = typeof import('@/shared-data-dev/customer-web/tc-08.json');
@@ -10,7 +11,8 @@ let customer: CustomerAccount;
 
 test.beforeEach('Setup: register a customer, fail to sign in ten times, open the sign-in page', async ({ request, ui }) => {
   test.slow(); // Ten sign-ins in a row take most of the usual time limit on the deployed app.
-  customer = await createCustomer(request);
+  const newCustomer = randomCustomer();
+  customer = await createCustomer(request, newCustomer);
   for (let attempt = 0; attempt < data.allowedFailures; attempt++) {
     const response = await request.post(SIGN_IN_API, {
       data: { phone: customer.phone, password: data.wrongPassword },

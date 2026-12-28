@@ -1,0 +1,38 @@
+{
+  "idCard": {
+    "front": "an-id-front.png",
+    "back": "an-id-back.png",
+    "fullName": "NGUYEN VAN AN",
+    "dateOfBirth": "1990-05-12",
+    "number": "079090001234"
+  },
+  "selfie": {
+    "file": "an-selfie.png",
+    "faceMatch": "92 / 100"
+  },
+  "details": {
+    "employmentType": "Salaried employee",
+    "occupation": "Accountant",
+    "employer": "ABC Company",
+    "monthlyIncome": "25000000",
+    "monthlyRepayments": "0"
+  },
+  "documents": {
+    "proofOfIncome": "payslips-3-months.pdf",
+    "employmentContract": "employment-contract.pdf"
+  },
+  "review": [
+    "NGUYEN VAN AN",
+    "079090001234",
+    "12 May 1990",
+    "92 / 100",
+    "Salaried employee",
+    "Accountant",
+    "ABC Company",
+    "25,000,000 VND",
+    "0 VND",
+    "Same as ID card",
+    "payslips-3-months.pdf",
+    "employment-contract.pdf"
+  ]
+}

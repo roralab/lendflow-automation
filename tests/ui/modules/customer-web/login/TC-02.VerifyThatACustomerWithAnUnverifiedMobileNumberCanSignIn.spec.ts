@@ -1,10 +1,12 @@
 import { test, expect } from '@/fixtures/ui.fixtures';
 import { createCustomer, deleteCustomer, type CustomerAccount } from '@/helpers/customer-account';
+import { randomCustomer } from '@/helpers/random-data';
 
 let customer: CustomerAccount;
 
 test.beforeEach('Setup: register a customer, number not verified, open the sign-in page', async ({ request, ui }) => {
-  customer = await createCustomer(request, { verified: false });
+  const newCustomer = randomCustomer();
+  customer = await createCustomer(request, newCustomer, { verified: false });
   await ui.CustomerWeb.Login.open();
   await expect(ui.CustomerWeb.Login.phoneInput).toBeVisible();
 });

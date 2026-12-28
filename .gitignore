@@ -1,8 +1,10 @@
 .env.dev
 .env.prod
+*.secret.json
 node_modules/
 test-results/
 playwright-report/
+playwright-report.enc
 reports/
 .claude/settings.local.json
 .DS_Store

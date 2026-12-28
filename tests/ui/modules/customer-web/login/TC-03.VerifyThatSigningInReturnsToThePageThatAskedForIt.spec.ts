@@ -1,6 +1,7 @@
 import { test, expect } from '@/fixtures/ui.fixtures';
 import { createCustomer, deleteCustomer, type CustomerAccount } from '@/helpers/customer-account';
 import { loadJsonData } from '@/helpers/data';
+import { randomCustomer } from '@/helpers/random-data';
 
 type TestData = typeof import('@/shared-data-dev/customer-web/tc-03.json');
 const data = loadJsonData<TestData>('@/customer-web/tc-03.json');
@@ -8,7 +9,8 @@ const data = loadJsonData<TestData>('@/customer-web/tc-03.json');
 let customer: CustomerAccount;
 
 test.beforeEach('Setup: register a customer', async ({ request }) => {
-  customer = await createCustomer(request);
+  const newCustomer = randomCustomer();
+  customer = await createCustomer(request, newCustomer);
 });
 
 test.afterEach('Teardown: delete the customer', async ({ request }) => {

@@ -7,6 +7,9 @@
     "test:dev": "cross-env ENV=dev playwright test",
     "test:prod": "cross-env ENV=prod playwright test",
     "test:tags": "playwright test --grep",
+    "data:decrypt": "node --experimental-strip-types --no-warnings scripts/encrypted-data.ts decrypt",
+    "data:encrypt": "node --experimental-strip-types --no-warnings scripts/encrypted-data.ts encrypt",
+    "report:open": "scripts/html-report.sh open",
     "lint": "eslint . --max-warnings 0",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },

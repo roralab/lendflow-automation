@@ -13,16 +13,14 @@ export default tseslint.config(
     rules: { '@typescript-eslint/no-floating-promises': 'error' },
   },
   {
-    files: ['scripts/**/*.mjs'],
-    languageOptions: { globals: { console: 'readonly', fetch: 'readonly', process: 'readonly' } },
-  },
-  {
     files: ['tests/**/*.spec.ts'],
     ...playwright.configs['flat/recommended'],
   },
   {
     files: ['tests/**/*.spec.ts'],
     rules: {
+      // A test may be skipped under a condition, for a known issue, but not switched off for good.
+      'playwright/no-skipped-test': ['error', { allowConditional: true }],
       // CI picks the tests by suite tag, so a test without one would never run there.
       'playwright/valid-title': [
         'error',

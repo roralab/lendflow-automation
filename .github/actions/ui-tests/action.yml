@@ -114,7 +114,7 @@ runs:
         if [ ! -f "$regression" ]; then
           export REPORT_NOTE='Regression did not run.'
         fi
-        REPORT_TITLE="Smoke tests, $TITLE" node automation/scripts/report.mjs "$smoke"
+        REPORT_TITLE="Smoke tests, $TITLE" node --experimental-strip-types --no-warnings automation/scripts/report.ts "$smoke"
         if [ -f "$regression" ]; then
-          REPORT_TITLE="Regression tests, $TITLE" node automation/scripts/report.mjs "$regression"
+          REPORT_TITLE="Regression tests, $TITLE" node --experimental-strip-types --no-warnings automation/scripts/report.ts "$regression"
         fi

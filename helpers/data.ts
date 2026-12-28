@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { decrypt } from '@/helpers/encryption';
 
 export function getDataType(filePath: string): Record<string, unknown> {
   const env = process.env.ENV;
@@ -68,4 +69,18 @@ export function loadJsonData<T>(filePath: string): T {
       { cause: error },
     );
   }
+}
+
+/**
+ * Reads an encrypted data file, such as @/banker-web/accounts.enc, and decrypts it in memory with
+ * DATA_KEY. Call this in the setup of a test, so that only that test needs the key.
+ */
+export function loadEncryptedData<T>(filePath: string): T {
+  if (!filePath.startsWith('@/')) {
+    throw new Error(`Invalid data path: ${filePath}. Expected format: @/banker-web/accounts.enc`);
+  }
+  // A backend built from source gets data of its own, see scripts/test-from-source.sh.
+  const directory = process.env.ENCRYPTED_DATA_DIR || `shared-data-${process.env.ENV}`;
+  const encrypted = fs.readFileSync(path.resolve(directory, filePath.slice(2)), 'utf-8');
+  return JSON.parse(decrypt(encrypted, process.env.DATA_KEY)) as T;
 }

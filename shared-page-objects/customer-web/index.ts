@@ -1,3 +1,12 @@
 export { LoginPage as Login } from './login/page.login';
 export { DashboardPage as Dashboard } from './dashboard/page.dashboard';
 export { RequestsPage as Requests } from './requests/page.requests';
+export { MenuPage as Menu } from './menu/page.menu';
+export { OverviewPage as Overview } from './overview/page.overview';
+export { NotificationsPage as Notifications } from './notifications/page.notifications';
+export { ApplyPage as Apply } from './apply/page.apply';
+export { IdentityPage as Identity } from './verification/page.identity';
+export { DetailsPage as Details } from './verification/page.details';
+export { DocumentsPage as Documents } from './verification/page.documents';
+export { ReviewPage as Review } from './verification/page.review';
+export { VerificationStatusPage as VerificationStatus } from './verification/page.verification-status';
